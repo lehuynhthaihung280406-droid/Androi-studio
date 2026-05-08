@@ -1,13 +1,14 @@
 package com.example.hitcapp;
 
+import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Bundle;
-import android.view.View;
-import android.widget.Button;
 import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.widget.AppCompatButton;
 
 public class LoginActivity extends AppCompatActivity {
     @Override
@@ -17,38 +18,45 @@ public class LoginActivity extends AppCompatActivity {
 
         EditText editTextUsername = findViewById(R.id.editTextUsername);
         EditText editTextPassword = findViewById(R.id.editTextPassword);
-        Button buttonLogin = findViewById(R.id.buttonLogin);
+        AppCompatButton buttonLogin = findViewById(R.id.buttonLogin);
         TextView textViewSignUp = findViewById(R.id.textViewSignUp);
 
-        // Nhấn đăng nhập
-        buttonLogin.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                String username = editTextUsername.getText().toString().trim();
-                String password = editTextPassword.getText().toString().trim();
+        buttonLogin.setOnClickListener(v -> {
+            String inputUser = editTextUsername.getText().toString().trim();
+            String inputPass = editTextPassword.getText().toString().trim();
 
-                if (username.isEmpty() || password.isEmpty()) {
-                    Toast.makeText(LoginActivity.this, "Vui lòng nhập đầy đủ thông tin", Toast.LENGTH_SHORT).show();
-                } else if (username.equals("admin") && password.equals("123456")) {
-                    // Đăng nhập thành công (Tài khoản mẫu: admin / 123456)
-                    Toast.makeText(LoginActivity.this, "Đăng nhập thành công", Toast.LENGTH_SHORT).show();
-                    Intent intent = new Intent(LoginActivity.this, MainActivity.class);
-                    startActivity(intent);
-                    finish();
-                } else {
-                    // Thông báo khi nhập sai tài khoản hoặc mật khẩu
-                    Toast.makeText(LoginActivity.this, "Sai tài khoản hoặc mật khẩu!", Toast.LENGTH_SHORT).show();
-                }
+            if (inputUser.isEmpty() || inputPass.isEmpty()) {
+                Toast.makeText(this, "Vui lòng nhập đầy đủ thông tin", Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            // Lấy thông tin từ SharedPreferences
+            SharedPreferences sharedPref = getSharedPreferences("UserPrefs", Context.MODE_PRIVATE);
+            
+            // Lấy dữ liệu với đúng các key đã lưu ở RegisterActivity
+            String savedPhone = sharedPref.getString("saved_phone", "");
+            String savedName = sharedPref.getString("saved_name", "");
+            String savedPass = sharedPref.getString("saved_password", "");
+
+            // Logic kiểm tra:
+            // 1. Tài khoản admin mặc định
+            boolean isAdmin = inputUser.equals("admin") && inputPass.equals("123456");
+            
+            // 2. Khớp với Số điện thoại HOẶC Họ tên đã đăng ký
+            boolean isUserMatch = (inputUser.equals(savedPhone) || inputUser.equals(savedName)) && !savedPhone.isEmpty();
+            boolean isPasswordMatch = inputPass.equals(savedPass) && !savedPass.isEmpty();
+
+            if (isAdmin || (isUserMatch && isPasswordMatch)) {
+                Toast.makeText(this, "Đăng nhập thành công", Toast.LENGTH_SHORT).show();
+                startActivity(new Intent(this, MainActivity.class));
+                finish();
+            } else {
+                Toast.makeText(this, "Sai tài khoản hoặc mật khẩu!", Toast.LENGTH_SHORT).show();
             }
         });
 
-        // Nhấn vào "Đăng ký ngay" để sang trang Register
-        textViewSignUp.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Intent intent = new Intent(LoginActivity.this, RegisterActivity.class);
-                startActivity(intent);
-            }
+        textViewSignUp.setOnClickListener(v -> {
+            startActivity(new Intent(this, RegisterActivity.class));
         });
     }
 }
